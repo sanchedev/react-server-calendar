@@ -32,7 +32,7 @@ It is a small demo of how a modern React architecture can be assembled by hand: 
 ```
 .
 ├── index.js                # Express entry point (exports the app for Vercel)
-├── build.js                # esbuild config: client + server bundles
+├── build.js                # esbuild config: client + server bundles, plus the CJS wrapper for /script.js
 ├── public/
 │   ├── style.css           # Styles, served statically
 │   └── favicon.svg
@@ -148,7 +148,7 @@ pnpm start     # run the Express app
 
 | Script | Description |
 | --- | --- |
-| `pnpm build` | Bundles `src/client/script.tsx` → `public/script.js` (ESM, browser) and `src/server/server.tsx` → `dist/server.js` (CJS, Node) with esbuild. |
+| `pnpm build` | Bundles `src/client/script.tsx` → `public/script.js` (ESM, browser) and `src/server/server.tsx` → `dist/server.js` (CJS, Node) with esbuild, then wraps the client bundle in `dist/script-content.js` so the function can serve `/script.js`. |
 | `pnpm start` | Runs `index.js` (requires a previous `pnpm build`). |
 | `pnpm dev` | Runs `index.js` with Node's `--watch` for automatic restarts. |
 
@@ -157,6 +157,8 @@ pnpm start     # run the Express app
 The app is deployed on **Vercel**: https://react-server-calendar.vercel.app/
 
 `index.js` exports the Express app (`module.exports = app`) instead of listening on a port, which is what Vercel's Node.js adapter expects. Static assets in `public/` are served by `express.static`, and all other requests fall through to the SSR router.
+
+> **Note on `/script.js`:** `public/script.js` is generated at build time and gitignored, so it never reaches Vercel's *Static Files* (only committed files do). Instead, `build.js` wraps the client bundle in `dist/script-content.js` (a CJS module exporting the code as a string), and `index.js` serves it at `GET /script.js` from inside the function. The `require('./dist/script-content.js')` call is picked up by Vercel's file tracer — the same mechanism that ships `dist/server.js` — so the bundle always travels with the function.
 
 To deploy your own copy:
 
