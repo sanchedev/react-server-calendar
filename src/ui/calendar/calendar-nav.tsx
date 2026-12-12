@@ -9,6 +9,10 @@ export const schema = z.object({
   year: z.number(),
 })
 
+const monthSchema = z.int().min(0).max(11)
+
+const pathnames = ['', '/']
+
 export default function CalendarNav({
   months,
   weekdays,
@@ -19,6 +23,18 @@ export default function CalendarNav({
   const mainRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
+    const url = new URL(window.location.href)
+    const hash = url.hash
+
+    if (
+      pathnames.includes(url.pathname) &&
+      (!hash.startsWith('#month-') ||
+        !monthSchema.safeParse(hash.slice(7)).success)
+    ) {
+      const newHash = '#month-' + new Date().getMonth()
+      history.replaceState(null, '', newHash)
+    }
+
     const main = document.querySelector('main')
     if (main == null) return
     mainRef.current = main
@@ -33,21 +49,6 @@ export default function CalendarNav({
       main.removeEventListener('scroll', onScroll)
     }
   }, [])
-
-  const goTo = (month: number) => {
-    if (mainRef.current == null) return
-    if (month < 0 || month > 11) return
-
-    const height = mainRef.current.scrollHeight / 12
-
-    mainRef.current.scrollTo({
-      behavior: 'smooth',
-      top: height * month,
-    })
-  }
-
-  const handleBack = () => goTo(month - 1)
-  const handleForward = () => goTo(month + 1)
 
   const hrefPrev = month < 1 ? `/${year - 1}#month-11` : `#month-${month - 1}`
   const hrefNext = month > 10 ? `/${year + 1}#month-0` : `#month-${month + 1}`
